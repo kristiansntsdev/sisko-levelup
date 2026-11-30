@@ -320,7 +320,7 @@ export default function DashboardPage() {
             </span>
             <button type="button" onClick={() => router.push(pengurusDest)} className="flex items-center justify-center gap-1.5 py-2 rounded-full">
               <Icon name="shield" className="w-4 h-4" />
-              Akun Sekretariat
+              Akun Admin Leader
             </button>
           </div>
         )}

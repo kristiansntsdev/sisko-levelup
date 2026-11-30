@@ -14,7 +14,7 @@ import {
   reimburseStage,
   REVIEW_STATE_LABEL,
 } from '@/lib/reimburse-stage'
-import { submitReimburse, type DanaForm, type ReimburseData } from '@/lib/actions/reimburse'
+import { submitReimburse, tarikPengajuanDana, type DanaForm, type ReimburseData } from '@/lib/actions/reimburse'
 import type { KorwilOption } from '@/lib/surat-keuangan-data'
 import { danaDigits, RupiahInput } from '@/components/ui/rupiah-input'
 import { DANA_TIERS, danaTierForPeserta } from '@/lib/dana-aturan'
@@ -92,14 +92,36 @@ function DanaTracker({ reimburse, form }: { reimburse: ReimburseData; form: Dana
 }
 
 /** Setelah Ajukan: Sekretariat & BRIM Nasional review dulu, link Korwil belum dibagikan. */
-function MenungguReviewCard() {
+function MenungguReviewCard({ idEvent }: { idEvent: number }) {
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [error, setError] = useState('')
+  function tarik() {
+    if (!window.confirm('Tarik pengajuan? Persetujuan yang sudah masuk dihapus dan review mulai lagi dari awal setelah Anda Ajukan ulang.')) return
+    setError('')
+    start(async () => {
+      const res = await tarikPengajuanDana(idEvent)
+      if (!res.ok) return setError(res.error)
+      router.refresh()
+    })
+  }
   return (
     <div className="bg-surface border-2 border-dashed border-border rounded-card px-4 py-4">
       <p className="text-[14px] font-semibold text-fg">Menunggu review Sekretariat & BRIM Nasional</p>
       <p className="text-[12px] text-muted mt-1">
         Pengajuan dicek dulu oleh Sekretariat Nasional dan BRIM Nasional. Setelah keduanya setuju, tombol Kirim ke
-        Korwil muncul di halaman ini. Kalau data diubah lalu disimpan, review mulai lagi dari awal.
+        Korwil muncul di halaman ini. Form dikunci selama review; kalau ada yang salah, tarik pengajuan dulu untuk
+        mengeditnya (review mulai lagi dari awal).
       </p>
+      {error ? <p className="text-[12px] text-red font-medium mt-2">{error}</p> : null}
+      <button
+        type="button"
+        onClick={tarik}
+        disabled={pending}
+        className="mt-3 px-4 py-2 border border-border rounded-btn text-[13px] font-semibold text-fg disabled:opacity-60"
+      >
+        {pending ? 'Menarik...' : 'Tarik pengajuan untuk diedit'}
+      </button>
     </div>
   )
 }
@@ -324,7 +346,7 @@ export function DanaClient({
   const [korwilId, setKorwilId] = useState<number | null>(form?.korwil.defaultId ?? null)
 
   const stage = reimburseStage(reimburse)
-  // Terkunci begitu Korwil ACC (sampai ada yang menolak)
+  // Terkunci selama review Nasional + begitu Korwil ACC (sampai ada yang menolak / ditarik)
   const isApproved = isReimburseLocked(stage)
   const backUrl = backUrlProp ?? `/dashboard/kota/alk/event/${idEvent}`
   const korwilOptions = form?.korwil.options ?? []
@@ -382,7 +404,7 @@ export function DanaClient({
 
         {reimburse && isAjukan(reimburse.ajukan) ? <DanaTracker reimburse={reimburse} form={form} /> : null}
 
-        {stage === 'review' ? <MenungguReviewCard /> : null}
+        {stage === 'review' ? <MenungguReviewCard idEvent={idEvent} /> : null}
 
         {form?.share ? <KirimKorwilCard share={form.share} /> : null}
 
@@ -574,7 +596,7 @@ export function DanaClient({
           >
             {isPending
               ? 'Menyimpan...'
-              : stage === 'review' || stage === 'korwil' || stage === 'ditolak'
+              : stage === 'korwil' || stage === 'ditolak'
                 ? 'Simpan & Ajukan Ulang'
                 : 'Ajukan'}
           </button>

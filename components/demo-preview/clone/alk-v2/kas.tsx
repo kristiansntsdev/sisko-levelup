@@ -212,7 +212,7 @@ export function KasV2Client({
   return (
     <PaperMain>
       <PaperHeader
-        sticker={`Sekretariat · ${namaCabang}`}
+        sticker={`Admin Leader · ${namaCabang}`}
         title="Kas Kota"
         leading={<IconButton icon="chevronLeft" label="Kembali" onClick={() => router.push(ALK_BASE)} className="-rotate-3" />}
       />
@@ -590,7 +590,7 @@ function KasReport({
         )}
       </div>
 
-      <p className={`${MONO} mt-4 text-center text-[10.5px] text-[#57534e]`}>Dibuat {dibuat} · Sekretariat LevelUP</p>
+      <p className={`${MONO} mt-4 text-center text-[10.5px] text-[#57534e]`}>Dibuat {dibuat} · Admin Leader LevelUP</p>
     </div>
   )
 }

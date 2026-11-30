@@ -66,9 +66,12 @@ export function reimbursePic(r: ReimburseStageInput | null | undefined): string 
   return sekre === 'menunggu' ? 'Sekretariat Nasional' : 'BRIM Nasional'
 }
 
-/** Form ALK Kota terkunci begitu Korwil sudah ACC (sampai ada yang menolak). */
+/**
+ * Form ALK Kota terkunci selama review Nasional (supaya versi tidak berubah di bawah reviewer) dan begitu Korwil
+ * sudah ACC, sampai ada yang menolak. Selama review ALK Kota bisa menarik pengajuan (tarikPengajuanDana).
+ */
 export const isReimburseLocked = (stage: ReimburseStage) =>
-  stage === 'pusat' || stage === 'keuangan' || stage === 'cair'
+  stage === 'review' || stage === 'pusat' || stage === 'keuangan' || stage === 'cair'
 
 export const REIMBURSE_STAGE: Record<ReimburseStage, { label: string; pic: string; tone: ReimburseTone }> = {
   belum: { label: 'Belum diajukan', pic: 'ALK Kota', tone: 'slate' },

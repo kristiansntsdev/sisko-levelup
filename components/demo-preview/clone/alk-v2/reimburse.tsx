@@ -180,6 +180,7 @@ function CopyLine({ label, value }: { label: string; value: string }) {
 
 /** Approve / Tolak langkah review Nasional (Sekretariat atau BRIM, sesuai review.role). */
 function ReviewDecision({ review, onDone }: { review: ReimburseReview; onDone: (msg: string) => void }) {
+  const router = useRouter()
   const [alasan, setAlasan] = useState('')
   const [error, setError] = useState('')
   const [pending, start] = useTransition()
@@ -194,7 +195,12 @@ function ReviewDecision({ review, onDone }: { review: ReimburseReview; onDone: (
       const fn = review.role === 'sekre' ? decideDanaSekretariat : decideDanaBrim
       const res = await fn(review.view.idEvent, review.versi, keputusan, alasan)
       setAction(null)
-      if (!res.ok) return setError(res.error)
+      if (!res.ok) {
+        setError(res.error)
+        // Data basi (diubah ALK Kota / sudah diproses pihak lain): muat ulang otomatis supaya versi + status terbaru terpakai
+        if (res.error.startsWith('Pengajuan sudah')) router.refresh()
+        return
+      }
       setAlasan('')
       onDone(keputusan === 'setuju' ? `Disetujui ${label}` : 'Pengajuan dikembalikan ke ALK Kota')
     })
@@ -209,7 +215,7 @@ function ReviewDecision({ review, onDone }: { review: ReimburseReview; onDone: (
           mengirim link ke Korwil PPHTGD.
         </p>
       </div>
-      <Field label="Alasan Tolak">
+      <Field label="Alasan Reject">
         <textarea
           value={alasan}
           onChange={(e) => setAlasan(e.target.value)}
@@ -222,7 +228,7 @@ function ReviewDecision({ review, onDone }: { review: ReimburseReview; onDone: (
       {error ? <p role="alert" className={ERROR}>{error}</p> : null}
       <Decide
         approve={pending && action === 'setuju' ? '…' : 'Approve'}
-        reject={pending && action === 'tolak' ? '…' : 'Tolak'}
+        reject={pending && action === 'tolak' ? '…' : 'Reject'}
         disabled={pending}
         onApprove={() => decide('setuju')}
         onReject={() => decide('tolak')}
