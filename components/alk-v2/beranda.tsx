@@ -201,11 +201,11 @@ export function BerandaClient({
 
   return (
     <PaperMain>
-      <PaperHeader sticker={`ALK · ${namaCabang}`} title={nama}>
+      <PaperHeader sticker={`Admin Leader · ${namaCabang}`} title={nama}>
         <div className="mt-4">
           <ModeSwitch
             alk
-            alkLabel={`ALK ${namaCabang}`}
+            alkLabel="Admin Leader"
             onChange={(alk) => {
               if (!alk) router.push('/dashboard')
             }}
@@ -281,7 +281,7 @@ export function BerandaClient({
         </div>
 
         <div>
-          <SectionHead title={`Menu ALK ${namaCabang}`} />
+          <SectionHead title="Menu Admin Leader" />
           <div className="grid grid-cols-3 gap-2.5">
             {menu.map((x, idx) => (
               <button
