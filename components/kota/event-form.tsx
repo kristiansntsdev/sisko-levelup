@@ -617,7 +617,7 @@ export function EventForm({
           icon="qr"
           tint="red"
           title="Sesi Absen"
-          sub="Absensi per sesi (Sekretariat)"
+          sub="Absensi per sesi (Admin Leader)"
         >
           <p className={`text-[12px] -mt-1 ${v2 ? 'text-[#44403c]' : 'text-muted'}`}>
             Opsional. Kosong = absen sekali per event. Toggle wajib off untuk sesi paralel.
@@ -1066,7 +1066,7 @@ export function EventForm({
     return (
       <PaperMain>
         <PaperHeader
-          sticker={`Sekretariat · ${mode === 'create' ? 'buat event baru' : 'ubah data event'}`}
+          sticker={`Admin Leader · ${mode === 'create' ? 'buat event baru' : 'ubah data event'}`}
           title={title}
           leading={<IconButton icon="chevronLeft" label="Kembali" onClick={() => router.push(backUrl)} className="-rotate-3" />}
         />

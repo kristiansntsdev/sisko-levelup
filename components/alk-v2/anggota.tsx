@@ -313,7 +313,7 @@ export function AnggotaBaruClient() {
   return (
     <PaperMain>
       <PaperHeader
-        sticker="Sekretariat"
+        sticker="Admin Leader"
         title="Tambah Pengurus"
         leading={<IconButton icon="chevronLeft" label="Kembali" onClick={() => router.push(`${ALK_BASE}/anggota`)} className="-rotate-3" />}
       />
@@ -343,7 +343,7 @@ export function AnggotaBaruClient() {
             />
           </FieldGroup>
         </SectionCard>
-        <SectionCard icon="shield" tint="gold" title="Login" sub="Email + password untuk masuk Sekretariat">
+        <SectionCard icon="shield" tint="gold" title="Login" sub="Email + password untuk masuk Admin Leader">
           <Field label="Email">
             <input value={f.email} onChange={set('email')} type="email" className={FLD} placeholder="nama@levelup.id" autoComplete="off" />
           </Field>
