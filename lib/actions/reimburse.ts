@@ -136,7 +136,11 @@ export async function submitReimburse(idEvent: number, input: SubmitReimburseInp
     throw new Error(`Pengajuan dana ditutup, maksimal ${DANA_WINDOW_DAYS} hari setelah acara`)
   }
   if (existing && isReimburseLocked(reimburseStage(existing))) {
-    throw new Error('Pengajuan sudah disetujui Korwil, tidak bisa diedit')
+    throw new Error(
+      reimburseStage(existing) === 'review'
+        ? 'Pengajuan sedang direview Nasional. Tarik pengajuan dulu kalau mau mengedit.'
+        : 'Pengajuan sudah disetujui Korwil, tidak bisa diedit',
+    )
   }
 
   // Data korwil diambil ulang dari pphtgd, bukan dari client.
@@ -560,7 +564,11 @@ async function decideReview(
   const res = await loadDanaByEvent(idEvent)
   if (!res) return { ok: false, error: 'Pengajuan dana tidak ditemukan' }
   const { view, tokens } = res
-  if (!tokens || reviewVersi(tokens.token_korwil) !== versi) {
+  if (!tokens) {
+    // Baris tanpa reimburse_approval (pengajuan lama / tersimpan tanpa korwil): bukan "diubah ALK Kota", tidak bisa diputuskan.
+    return { ok: false, error: 'Pengajuan ini belum punya data approval (tanpa Korwil). Minta ALK Kota menarik pengajuan lalu Ajukan ulang dengan memilih Korwil.' }
+  }
+  if (reviewVersi(tokens.token_korwil) !== versi) {
     return { ok: false, error: 'Pengajuan sudah diubah ALK Kota. Muat ulang halaman untuk melihat data terbaru.' }
   }
   if (view.stage !== 'review' || view.review[pihak] !== 'menunggu') {
@@ -626,6 +634,39 @@ export async function decideDanaBrim(
 ): Promise<ReimburseApprovalResult> {
   if (!(await brimNasionalActor())) return { ok: false, error: 'Hanya BRIM Nasional yang bisa approve' }
   return decideReview(idEvent, 'brim', versi, keputusan, alasan)
+}
+
+/**
+ * ALK Kota: tarik pengajuan yang masih di tahap review Nasional supaya form bisa diedit lagi.
+ * Data form tetap, status kembali "Belum diajukan", persetujuan Sekretariat/BRIM yang sudah masuk dan token dihapus
+ * (Ajukan lagi = review mulai dari awal). Kondisional pada tahap review: tidak menarik yang sudah lolos ke Korwil.
+ */
+export async function tarikPengajuanDana(idEvent: number): Promise<ReimburseApprovalResult> {
+  await requireAlkPengurus()
+  const existing = await db.reimburse.findFirst({ where: { id_event: String(idEvent) } })
+  if (!existing || reimburseStage(existing) !== 'review') {
+    return { ok: false, error: 'Pengajuan tidak sedang direview. Muat ulang halaman untuk melihat statusnya.' }
+  }
+  const done = await db.$transaction(async (tx) => {
+    const u = await tx.reimburse.updateMany({
+      where: {
+        id_reimburse: existing.id_reimburse,
+        ajukan: { in: AJUKAN_VALUES },
+        approvepphtgd: '',
+        approvenasional: '',
+        approvesekre: { not: '0' },
+        approvebrim: { not: '0' },
+        NOT: { approvesekre: '1', approvebrim: '1' },
+      },
+      data: { ajukan: '', approvesekre: '', notesekre: '', approvebrim: '', notebrim: '' },
+    })
+    if (!u.count) return false
+    await tx.reimburse_approval.deleteMany({ where: { id_reimburse: existing.id_reimburse } })
+    return true
+  })
+  if (!done) return { ok: false, error: 'Pengajuan sudah diproses. Muat ulang halaman untuk melihat statusnya.' }
+  revalidateDana(idEvent)
+  return { ok: true }
 }
 
 /** Sekretariat Nasional: kirim ulang link langkah aktif (PIC / Keuangan) ke grup WA pphtgd, mis. setelah pphtgd down. */

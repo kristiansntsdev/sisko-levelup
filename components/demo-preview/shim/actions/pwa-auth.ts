@@ -45,7 +45,7 @@ export async function getActiveSessions() {
       : d.session.google
         ? null
         : null,
-    pengurus: pengurus ? { idPengurus: pengurus.id_pengurus, nama: pengurus.nama, divisi: pengurus.divisi as string | null, dest: ALK_DEST as string | null } : null,
+    pengurus: pengurus ? { idPengurus: pengurus.id_pengurus, nama: pengurus.nama, divisi: pengurus.divisi as string | null, dest: ALK_DEST as string | null, kota: (d.cabang.find((c) => String(c.id_cabang) === String(pengurus.kotalevelup))?.namacabang ?? null) as string | null } : null,
   }
 }
 

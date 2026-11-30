@@ -105,6 +105,21 @@ export async function submitReimburse(idEvent: number, input: SubmitReimburseInp
   })
 }
 
+/** Pull a request back from the Nasional review so the form can be edited again (mirrors the real action). */
+export async function tarikPengajuanDana(idEvent: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  const row = getDb().reimburse.find((x) => x.id_event === String(idEvent))
+  if (!row || reimburseStage(row) !== 'review') return { ok: false, error: 'Pengajuan tidak sedang direview. Muat ulang halaman untuk melihat statusnya.' }
+  mutate((d) => {
+    const r = d.reimburse.find((x) => x.id_event === String(idEvent))
+    if (!r) return
+    const now = new Date().toISOString()
+    Object.assign(r, { ajukan: '', approvesekre: '', notesekre: '', approvebrim: '', notebrim: '', korwil: null, sekre_at: null, brim_at: null, at: now })
+    r.history.push({ stage: 'Pengajuan ditarik ALK Kota', at: now, by: 'Admin LK Medan' })
+    addLog(d, `Pengajuan dana event #${idEvent} ditarik`)
+  })
+  return { ok: true }
+}
+
 /** Dana form: status + korwil picker. The "Kirim ke Korwil" link points at a demo route (no wa.me in the demo). */
 export async function getDanaForm(idEvent: number): Promise<DanaForm | null> {
   const d = getDb()

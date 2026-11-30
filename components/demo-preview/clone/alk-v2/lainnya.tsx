@@ -33,7 +33,7 @@ export function LainnyaClient({
 
   return (
     <PaperMain>
-      <PaperHeader sticker={`Sekretariat · ${nama}`} title={namaCabang} />
+      <PaperHeader sticker={`Admin Leader · ${nama}`} title={namaCabang} />
       <div className="px-5 mt-5 space-y-4 pb-4">
         <div className={`${PANEL} ${ROWS} overflow-hidden`}>
           <Row icon="box" title="Nama PIC" sub="Alokasi stok & klaim" right={<SoonTag />} onClick={() => flash('Alokasi stok & klaim')} />
@@ -55,7 +55,7 @@ export function LainnyaClient({
           </span>
           <span className={`${ANTON} flex-1 text-[16px] tracking-[.02em] text-[#c21f24]`}>Keluar dari akun pengurus</span>
         </button>
-        <p className={`${MONO} text-center text-[11px] text-[#57534e] break-words`}>LevelUP Sekretariat · {username}</p>
+        <p className={`${MONO} text-center text-[11px] text-[#57534e] break-words`}>LevelUP Admin Leader · {username}</p>
       </div>
 
       <Sheet open={regOpen} onClose={() => setRegOpen(false)}>
