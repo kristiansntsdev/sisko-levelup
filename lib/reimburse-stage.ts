@@ -38,6 +38,13 @@ export function reimburseRejection(
     | undefined,
 ): { oleh: string; alasan: string } | null {
   if (reimburseStage(r) !== 'ditolak' || !r) return null
+  if (r.approvesekre === '0' && r.approvebrim === '0') {
+    // Keduanya menolak: tampilkan kedua alasan, bukan hanya Sekretariat.
+    return {
+      oleh: 'Sekretariat & BRIM Nasional',
+      alasan: `Sekretariat: ${r.notesekre || '-'}\nBRIM: ${r.notebrim || '-'}`,
+    }
+  }
   if (r.approvesekre === '0') return { oleh: 'Sekretariat Nasional', alasan: r.notesekre }
   if (r.approvebrim === '0') return { oleh: 'BRIM Nasional', alasan: r.notebrim }
   return r.approvepphtgd === '0'
