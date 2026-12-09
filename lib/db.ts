@@ -32,8 +32,7 @@ function createAdapter() {
     connectTimeout: 5000,
     acquireTimeout: 10000,
     minDelayValidation: 5000,
-    enableKeepAlive: true,
-    keepAliveDelay: 10000,
+    keepAliveDelay: 10000, // > 0 = TCP keepalive aktif
     ...(ssl !== undefined ? { ssl } : {}),
   });
 }
