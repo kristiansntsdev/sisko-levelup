@@ -6,6 +6,7 @@ import { createAbsen, getPesertaPreview } from '@/lib/actions/absen'
 import { getEventLocation, getEventSesi } from '@/lib/actions/event'
 import type { EventSesiRow } from '@/lib/event-sesi'
 import { decodeQR, type QRPayload } from '@/lib/qr'
+import { canUseCamera, createQrReader } from '@/lib/qr-scan'
 
 type ScanStatus = 'loading' | 'scanning' | 'stopped' | 'error' | 'unsupported'
 type LocationStatus = 'idle' | 'checking' | 'inside' | 'outside' | 'unavailable'
@@ -130,12 +131,14 @@ export function ScannerClient({ backUrl = '/alk' }: { backUrl?: string }) {
   const startScanning = useCallback(async () => {
     setPreview(null)
     setConfirmError('')
-    if (!('BarcodeDetector' in window)) {
+    if (!canUseCamera()) {
       setScanStatus('unsupported')
       return
     }
     setScanStatus('loading')
     let stopped = false
+    const readerP = createQrReader()
+    readerP.catch(() => {}) // ditangani setelah kamera menyala
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: facingModeRef.current, width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -144,16 +147,21 @@ export function ScannerClient({ backUrl = '/alk' }: { backUrl?: string }) {
       const video = videoRef.current!
       video.srcObject = stream
       await video.play()
+      const readQr = await readerP.catch(() => null)
+      if (!readQr) {
+        stopCamera()
+        setErrorMsg('Gagal memuat pembaca QR. Periksa koneksi lalu coba lagi.')
+        setScanStatus('error')
+        return
+      }
       setScanStatus('scanning')
-      // @ts-expect-error — BarcodeDetector not yet in TS lib
-      const detector = new BarcodeDetector({ formats: ['qr_code'] })
       async function scan() {
-        if (stopped) return
+        if (stopped || !readQr) return
         try {
-          const results = await detector.detect(videoRef.current!)
-          if (results.length > 0 && !stopped) {
+          const raw = await readQr(videoRef.current!)
+          if (raw && !stopped) {
             stopped = true
-            await handleQRDetected(results[0].rawValue)
+            await handleQRDetected(raw)
             return
           }
         } catch { /* per-frame errors are normal */ }
@@ -170,7 +178,7 @@ export function ScannerClient({ backUrl = '/alk' }: { backUrl?: string }) {
       )
     }
     return () => { stopped = true }
-  }, [handleQRDetected])
+  }, [handleQRDetected, stopCamera])
 
   useEffect(() => {
     const cleanup = startScanning()
@@ -362,7 +370,7 @@ export function ScannerClient({ backUrl = '/alk' }: { backUrl?: string }) {
                   </svg>
                   <p className="text-sm text-center" style={{ color: 'var(--red-light)' }}>
                     {scanStatus === 'unsupported'
-                      ? 'Browser tidak mendukung scan QR. Gunakan Chrome atau Safari terbaru.'
+                      ? 'Browser ini tidak bisa membuka kamera. Buka di Chrome atau Safari.'
                       : errorMsg}
                   </p>
                 </div>

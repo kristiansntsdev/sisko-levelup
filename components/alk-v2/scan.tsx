@@ -5,6 +5,7 @@ import { getEventLocation, getEventLokasi, getEventSesi } from '@/lib/actions/ev
 import { parseLatLng, type EventLokasiRow } from '@/lib/event-lokasi'
 import type { EventSesiRow } from '@/lib/event-sesi'
 import { decodeQR, type QRPayload } from '@/lib/qr'
+import { canUseCamera, createQrReader } from '@/lib/qr-scan'
 import { ANTON, BTN, BTN_OUTLINE, BTN_SHELL, ERROR, LABEL, MONO, PANEL, PaperHeader, PaperMain, PRESS, ROWS, SectionHead, Strip } from '@/components/pwa/paper-ui'
 import { DateBlock, Empty, FLD, Field, FieldGroup, Icon, PersonChip, Sheet, SheetHead, Toast } from './ui'
 
@@ -484,13 +485,16 @@ export function ScanClient({ events, initialEventId }: { events: ScanEvent[]; in
     resetScan()
     setFlash(null)
     busyRef.current = false
-    if (!('BarcodeDetector' in window)) {
+    if (!canUseCamera()) {
       setCam('unsupported')
       return
     }
     stopCamera()
     loopStopRef.current = false
     setCam('loading')
+    // Mulai muat pembaca QR (jsQR di-download kalau tidak ada BarcodeDetector) bersamaan dengan kamera.
+    const readerP = createQrReader()
+    readerP.catch(() => {}) // ditangani setelah kamera menyala
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -507,21 +511,28 @@ export function ScanClient({ events, initialEventId }: { events: ScanEvent[]; in
       }
       video.srcObject = stream
       await video.play()
+      const readQr = await readerP.catch(() => null)
+      // Dihentikan / kamera dibuka ulang selama pembaca QR dimuat
+      if (loopStopRef.current || streamRef.current !== stream) return
+      if (!readQr) {
+        stopCamera()
+        setCam('error')
+        setError('Gagal memuat pembaca QR. Periksa koneksi lalu coba lagi.')
+        return
+      }
       setCam('on')
-      // @ts-expect-error BarcodeDetector
-      const detector = new BarcodeDetector({ formats: ['qr_code'] })
       const tick = async () => {
         if (loopStopRef.current || !videoRef.current) return
         try {
           if (!busyRef.current) {
-            const results = await detector.detect(videoRef.current)
-            if (results.length > 0) {
+            const raw = await readQr(videoRef.current)
+            if (raw) {
               if (fsRef.current) {
-                void onQr(results[0].rawValue)
+                void onQr(raw)
                 // keep looping — busyRef blocks re-entry until flash ends
               } else {
                 loopStopRef.current = true
-                await onQr(results[0].rawValue)
+                await onQr(raw)
                 return
               }
             }
@@ -637,7 +648,7 @@ export function ScanClient({ events, initialEventId }: { events: ScanEvent[]; in
         <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
           <p className="text-[12px] text-white/90">
             {cam === 'unsupported'
-              ? 'Browser tidak mendukung scan QR. Gunakan Chrome atau Safari terbaru.'
+              ? 'Browser ini tidak bisa membuka kamera. Buka di Chrome atau Safari.'
               : error}
           </p>
           <button type="button" onClick={() => void startCamera()} className={`mt-4 ${BTN_SHELL}`}>
