@@ -26,6 +26,14 @@ function createAdapter() {
     password: decodeURIComponent(url.password),
     database: url.pathname.slice(1).split("?")[0],
     connectionLimit: 5,
+    // Remote MySQL (Hostinger) memutus socket diam dan kadang putus sesaat;
+    // daur ulang koneksi sebelum server memutusnya + jaga tetap hidup.
+    idleTimeout: 60, // detik
+    connectTimeout: 5000,
+    acquireTimeout: 10000,
+    minDelayValidation: 5000,
+    enableKeepAlive: true,
+    keepAliveDelay: 10000,
     ...(ssl !== undefined ? { ssl } : {}),
   });
 }
