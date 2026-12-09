@@ -98,6 +98,7 @@ components/pwa/paper-ui.tsx           # Kit gaya kertas halaman anggota (warna l
 lib/actions/upgrade.ts                # joinVolunteer, joinSquad, approveSquad
 lib/actions/wfe-serentak.ts           # kampanye flyer pusat JFE (range bulan)
 lib/event-sesi.ts                     # multi-sesi absen: wajib, hadirPenuh, dup key
+lib/qr-scan.ts                        # createQrReader: BarcodeDetector native kalau mendukung qr_code, selain itu jsQR (dimuat saat perlu); dipakai Scan v2 + /alk/scanner
 lib/absen-record.ts                   # recordAbsen: tulis absen (server-only, tanpa auth; caller wajib cek)
 lib/event-lokasi.ts                   # multi-lokasi scan event nasional: tipe, parseLatLng, lokasiNeedsSesi
 lib/google-maps.ts                    # ensureGoogleMaps (loader bersama form event + pin lokasi) + attachPlaceSearch (cari alamat, Places API New)
@@ -165,6 +166,9 @@ lib/actions/air-hidup.ts              # getAirBeranda, kirimLaporanWw + perbarui
 components/air-hidup/screens.tsx      # PicScreen, LaporScreen, AliranScreen, KabarBeranda: data/action/path lewat props, dipakai app asli + /demo-preview
 task.md                               # Blocked: approval sampai core
 ```
+
+## Recent Updates [2026-12-09]
+- Fix Scan QR "Browser tidak mendukung scan QR" di Chrome: dulu scanner hanya memakai `BarcodeDetector`, yang **tidak ada** di Chrome Windows/Linux, semua browser iPhone, dan Android tanpa Google Play Services (`getSupportedFormats()` kosong). Sekarang `lib/qr-scan.ts` (`createQrReader`) memakai native kalau mendukung `qr_code`, selain itu **jsQR** (dependensi baru, di-`import()` saat kamera dibuka, frame diperkecil ke 800px, maks 1 decode / 120 ms karena jalan di main thread). Pesan "unsupported" kini hanya kalau `getUserMedia` tidak ada. Berlaku untuk Scan v2 (biasa + Fullscreen), `/alk/scanner`, dan clone demo
 
 ## Recent Updates [2026-11-26] (Air Hidup per anggota)
 - **Air Hidup sekarang per ANGGOTA, bukan per kota.** Air satu anggota terisi penuh kalau (a) dia **absen di event Online** (`event.jenisevent` Online, tabel `absen`, `id_peserta_int`; event WW Online apa pun, tanpa filter `wwtype`) atau (b) **PIC menandainya di laporan WW** kotanya. Kering di hari ke-40, sama untuk semua. Terakhir minum = yang paling baru dari keduanya (`terakhirMinum`); `statusAir` menghitung hari dari situ. **Tidak ada level/bar per kota** (keputusan user: kota banyak anggota tidak aktif akan selalu tampak kering): fungsi lama `kotaAir` / `urutKotaHaus` diganti `statusAir` / `urutHaus`, tanpa agregat
