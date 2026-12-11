@@ -413,6 +413,10 @@ function DaftarFormInner() {
         <button type="submit" disabled={loading} className={BTN}>
           <Strip>{loading ? 'Lagi nyetak kartumu…' : eventId ? 'Daftar & ambil tiket' : needsReg ? 'Gas, bikin kartuku' : 'Simpan'}</Strip>
         </button>
+        <p className={`${MONO} text-center text-[11px] text-[#44403c]`}>
+          Dengan lanjut kamu menyetujui{' '}
+          <Link href="/privasi" className="font-bold underline underline-offset-4 decoration-dotted">Kebijakan Privasi</Link>.
+        </p>
       </form>
     </PaperMain>
   )

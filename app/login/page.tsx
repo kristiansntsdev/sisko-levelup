@@ -209,6 +209,10 @@ function LoginForm() {
             Daftar
           </Link>
         </p>
+        <p className={`${MONO} text-center text-[11px] text-[#44403c] mt-4`}>
+          Dengan masuk kamu menyetujui{' '}
+          <Link href="/privasi" className="font-bold underline underline-offset-4 decoration-dotted">Kebijakan Privasi</Link>.
+        </p>
         <Link href="/" className={`${MONO} mt-5 block text-center text-[12px] font-bold text-[#44403c]`}>
           ← Kembali
         </Link>

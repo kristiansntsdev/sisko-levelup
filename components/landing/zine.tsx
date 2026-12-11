@@ -208,6 +208,9 @@ export function ZineFooter() {
         <a href="https://levelupgen.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[#e02a2f] transition">
           levelupgen.com
         </a>
+        <Link href="/privasi" className="hover:text-[#e02a2f] transition">
+          Kebijakan Privasi
+        </Link>
       </nav>
     </footer>
   )
