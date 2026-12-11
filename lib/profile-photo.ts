@@ -31,3 +31,15 @@ export async function convertProfilePhoto(input: Buffer, maxEdge: number = MAX_E
     throw new UnreadablePhotoError()
   }
 }
+
+export const PESERTA_FOTO_PREFIX = 'peserta/foto/'
+
+/** True kalau URL foto milik Blob kita. Nilai lama berupa nama file polos (bukan URL) → false, jangan dihapus. */
+export function isOurBlob(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return u.hostname.endsWith('.blob.vercel-storage.com') && u.pathname.startsWith(`/${PESERTA_FOTO_PREFIX}`)
+  } catch {
+    return false
+  }
+}

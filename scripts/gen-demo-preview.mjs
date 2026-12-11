@@ -11,7 +11,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const ROOT = new URL('..', import.meta.url).pathname
-const SHIM_ACTIONS = ['absen', 'air-hidup', 'beta', 'event', 'feedback-app', 'jobs-place', 'kesaksian', 'kas-kota', 'peserta', 'pengurus-kota', 'pengumuman-saya', 'pindah-kota', 'push', 'pwa-auth', 'registrasi', 'reimburse', 'ultah-ucapan', 'upgrade', 'wfe-serentak', 'wilayah']
+const SHIM_ACTIONS = ['absen', 'air-hidup', 'beta', 'event', 'feedback-app', 'hapus-akun', 'jobs-place', 'kesaksian', 'kas-kota', 'peserta', 'pengurus-kota', 'pengumuman-saya', 'pindah-kota', 'push', 'pwa-auth', 'registrasi', 'reimburse', 'ultah-ucapan', 'upgrade', 'wfe-serentak', 'wilayah']
 
 /** [source, destination] */
 const FILES = [
@@ -29,6 +29,7 @@ const FILES = [
   ['app/dashboard/profil/page.tsx', 'app/demo-preview/dashboard/profil/page.tsx'],
   ['app/dashboard/profil/edit/page.tsx', 'app/demo-preview/dashboard/profil/edit/page.tsx'],
   ['app/dashboard/profil/feedback/page.tsx', 'app/demo-preview/dashboard/profil/feedback/page.tsx'],
+  ['app/dashboard/profil/hapus-akun/page.tsx', 'app/demo-preview/dashboard/profil/hapus-akun/page.tsx'],
   ['app/events/page.tsx', 'app/demo-preview/events/page.tsx'],
   ['app/join/[eventId]/join-client.tsx', 'app/demo-preview/join/[eventId]/join-client.tsx'],
   ['app/daftar/page.tsx', 'app/demo-preview/daftar/page.tsx'],

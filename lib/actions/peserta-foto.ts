@@ -2,19 +2,10 @@
 import { del, put } from '@vercel/blob'
 import { auth } from '@/auth'
 import { db } from '@/lib/db'
-import { convertProfilePhoto, MAX_UPLOAD_BYTES } from '@/lib/profile-photo'
+import { convertProfilePhoto, isOurBlob, MAX_UPLOAD_BYTES, PESERTA_FOTO_PREFIX } from '@/lib/profile-photo'
 import { setActor } from '@/lib/request-context'
 
-const BLOB_PREFIX = 'peserta/foto/'
-
-function isOurBlob(url: string) {
-  try {
-    const u = new URL(url)
-    return u.hostname.endsWith('.blob.vercel-storage.com') && u.pathname.startsWith(`/${BLOB_PREFIX}`)
-  } catch {
-    return false // legacy rows hold a bare filename
-  }
-}
+const BLOB_PREFIX = PESERTA_FOTO_PREFIX
 
 export type UpdateFotoResult = { ok: true; url: string } | { ok: false; error: string }
 

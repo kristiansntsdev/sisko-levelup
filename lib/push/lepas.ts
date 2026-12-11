@@ -11,7 +11,7 @@ export async function idSubDariCookie(): Promise<number | null> {
   return raw && Number.isInteger(id) && id > 0 ? id : null
 }
 
-async function hapusYatim(): Promise<void> {
+export async function hapusYatim(): Promise<void> {
   await db.$executeRaw`DELETE FROM push_subscription WHERE id_peserta IS NULL AND id_pengurus IS NULL`
 }
 
