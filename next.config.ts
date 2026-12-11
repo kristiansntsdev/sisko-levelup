@@ -20,6 +20,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Digital Asset Links untuk TWA Play Store: harus JSON, jangan di-cache lama supaya sidik jari baru cepat berlaku.
+        source: '/.well-known/assetlinks.json',
+        headers: [
+          { key: 'Content-Type', value: 'application/json; charset=utf-8' },
+          { key: 'Cache-Control', value: 'public, max-age=300' },
+        ],
+      },
+      {
         // Service worker: jangan pernah di-cache supaya pembaruan sw.js langsung dipakai.
         source: '/sw.js',
         headers: [

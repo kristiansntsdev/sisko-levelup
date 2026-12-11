@@ -1,4 +1,4 @@
-/* LevelUP service worker: hanya Web Push + badge ikon. Tanpa fetch handler dan tanpa cache halaman. */
+/* LevelUP service worker: Web Push + badge ikon + halaman offline. Hanya navigasi yang dicegat; tanpa cache halaman lain. */
 const BADGE_CACHE = 'push-badge'
 const OPEN_CACHE = 'push-open'
 
@@ -13,8 +13,27 @@ async function bumpBadge() {
   } catch {}
 }
 
-self.addEventListener('install', () => self.skipWaiting())
+const OFFLINE_CACHE = 'offline-v1'
+const OFFLINE_URL = '/offline.html'
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches
+      .open(OFFLINE_CACHE)
+      .then((c) => c.add(OFFLINE_URL))
+      .catch(() => {})
+      .then(() => self.skipWaiting()),
+  )
+})
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
+
+// Navigasi gagal (tanpa internet) → halaman offline. Semua request lain lewat jaringan seperti biasa.
+self.addEventListener('fetch', (e) => {
+  if (e.request.mode !== 'navigate') return
+  e.respondWith(
+    fetch(e.request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()),
+  )
+})
 
 self.addEventListener('push', (e) => {
   let d = {}
