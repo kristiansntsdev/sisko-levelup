@@ -90,10 +90,7 @@ export default function ProfilPage() {
     { icon: 'shield', k: 'Level', v: USERLEVEL_LABEL[level] ?? 'Guest' },
   ]
 
-  const soonMenu: { icon: IconName; t: string }[] = [
-    { icon: 'lock', t: 'Privasi & Keamanan' },
-    { icon: 'help', t: 'Bantuan' },
-  ]
+  const soonMenu: { icon: IconName; t: string }[] = [{ icon: 'help', t: 'Bantuan' }]
 
   return (
     <PaperMain>
@@ -176,6 +173,24 @@ export default function ProfilPage() {
               <span className={`${ANTON} block text-[16px] tracking-[.02em]`}>Notifikasi HP</span>
               <span className={`${MONO} block text-[11px] text-[#44403c] mt-0.5`}>{PUSH_LABEL[push.state]}</span>
             </span>
+            <Icon name="chevron" className="w-5 h-5 shrink-0" sw={2} />
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push('/privasi')}
+            className="w-full flex items-center gap-3 py-3 text-left"
+          >
+            <Chip name="lock" className="bg-[#161616]/[.07]" />
+            <span className={`${ANTON} flex-1 text-[16px] tracking-[.02em]`}>Kebijakan Privasi</span>
+            <Icon name="chevron" className="w-5 h-5 shrink-0" sw={2} />
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push('/dashboard/profil/hapus-akun')}
+            className="w-full flex items-center gap-3 py-3 text-left"
+          >
+            <Chip name="logout" className="bg-[#c21f24]/10 text-[#c21f24]" />
+            <span className={`${ANTON} flex-1 text-[16px] tracking-[.02em] text-[#c21f24]`}>Hapus Akun</span>
             <Icon name="chevron" className="w-5 h-5 shrink-0" sw={2} />
           </button>
           {soonMenu.map((m) => (

@@ -61,6 +61,9 @@ lib/push/                             # send (kirimPush, klaimPush), pengurus (p
 app/api/internal/push-cron/           # POST (Bearer PUSH_CRON_SECRET) dipanggil service `cron` di docker-compose tiap 15 menit; ?dry=1 hitung penerima saja
 app/pengumuman/                       # Admin pengumuman (password env PENGUMUMAN_PASSWORD): daftar, baru (form + pratinjau), pengguna (siapa aktif notifikasi); lib/push/pengumuman.ts + pengguna.ts
   dashboard/pengumuman/               # Anggota: daftar + [id] halaman pengumuman (tujuan default tap notifikasi); components/pwa/pengumuman.tsx (+ PengumumanBell modal Beranda, status dibaca pengumuman-dibaca.ts)
+app/privasi/ + app/hapus-akun/         # Publik: Kebijakan Privasi + cara hapus akun (URL untuk Play Console); dashboard/profil/hapus-akun = hapus di app
+lib/hapus-akun.ts                     # anonimkanPeserta: data pribadi + konten dihapus, peserta/registrasi/absen tetap (anonim); lib/actions/hapus-akun.ts = hapusAkunSaya (id dari sesi)
+docs/play-store.md                    # Langkah TWA Play Store (Bubblewrap, assetlinks, Play Console)
 backlog.md                            # Backlog fitur (push dana per step ke ALK Kota, push Air Hidup)
   dashboard/profil/                   # Profil + masuk pengurus sheet
   dashboard/profil/edit/              # Perubahan Data v2; ajukan pindah LevelUP Kota (nasional approve)
@@ -166,6 +169,12 @@ lib/actions/air-hidup.ts              # getAirBeranda, kirimLaporanWw + perbarui
 components/air-hidup/screens.tsx      # PicScreen, LaporScreen, AliranScreen, KabarBeranda: data/action/path lewat props, dipakai app asli + /demo-preview
 task.md                               # Blocked: approval sampai core
 ```
+
+## Recent Updates [2026-12-12] (Siap Play Store / TWA)
+- **Hapus akun = anonimkan** (keputusan user): `peserta` tetap (id, usercode, userlevel) tapi nama jadi "Akun dihapus", semua data pribadi kosong, `status='suspend'`; `registrasi` + `absen` tetap (Total Hadir, dana, Surat Keuangan tidak berubah), `absen.email` dikosongkan. Dihapus: `auth_users` (kalau juga pengurus hanya `id_peserta` dilepas), kesaksian, feedback_app, pindah_kota, upgrade, beta_akses, ucapan/like/amin, `ww_peserta`, pengumuman aktivasi + ultah miliknya, semua `push_subscription`, foto Blob. `ww_laporan` PIC tetap. Login email menolak email/password kosong + `status='suspend'` (status nullable → pakai OR null). Sesi JWT di perangkat lain tetap hidup sampai habis (isinya anonim). Tanpa kolom/migrasi baru
+- `isOurBlob` + `PESERTA_FOTO_PREFIX` pindah ke `lib/profile-photo.ts`; `hapusYatim` di `lib/push/lepas.ts` kini di-export
+- Manifest: `id`, `scope`, ikon maskable asli (`public/icons/maskable-*.png`, logo 70% di latar `#950001`), theme/background `#950001`. `public/sw.js` kini mencegat **navigasi saja** → `public/offline.html`; SW didaftarkan dari `PushBridge` untuk semua anggota. `public/.well-known/assetlinks.json` **masih placeholder SHA-256**, isi dari Play Console (lihat `docs/play-store.md`)
+- Demo: shim `hapus-akun` selalu "Belum tersedia di demo"
 
 ## Recent Updates [2026-12-09]
 - Fix Scan QR "Browser tidak mendukung scan QR" di Chrome: dulu scanner hanya memakai `BarcodeDetector`, yang **tidak ada** di Chrome Windows/Linux, semua browser iPhone, dan Android tanpa Google Play Services (`getSupportedFormats()` kosong). Sekarang `lib/qr-scan.ts` (`createQrReader`) memakai native kalau mendukung `qr_code`, selain itu **jsQR** (dependensi baru, di-`import()` saat kamera dibuka, frame diperkecil ke 800px, maks 1 decode / 120 ms karena jalan di main thread). Pesan "unsupported" kini hanya kalau `getUserMedia` tidak ada. Berlaku untuk Scan v2 (biasa + Fullscreen), `/alk/scanner`, dan clone demo

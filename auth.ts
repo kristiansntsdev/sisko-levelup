@@ -81,8 +81,10 @@ async function withDbRetry<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 async function resolveCredentials(email: string, password: string) {
+  // Akun yang dihapus (lib/hapus-akun.ts) disimpan dengan email + password kosong: jangan pernah cocok.
+  if (!email.trim() || !password) return null
   const peserta = await db.peserta.findFirst({
-    where: { email, password },
+    where: { email, password, OR: [{ status: null }, { status: { not: 'suspend' } }] }, // status nullable: NULL harus tetap lolos
     select: { id_peserta: true, nama: true, email: true },
   })
   if (!peserta?.email) return null

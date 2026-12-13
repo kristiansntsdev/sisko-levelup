@@ -13,6 +13,12 @@ export function PushBridge() {
   const pathname = usePathname()
   const aktif = !pathname.startsWith('/demo-preview')
 
+  // Service worker juga dibutuhkan untuk halaman offline (public/offline.html), bukan hanya push.
+  useEffect(() => {
+    if (!aktif || !('serviceWorker' in navigator)) return
+    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(() => {})
+  }, [aktif])
+
   useEffect(() => {
     if (!aktif || !pushDidukung()) return
     let batal = false
