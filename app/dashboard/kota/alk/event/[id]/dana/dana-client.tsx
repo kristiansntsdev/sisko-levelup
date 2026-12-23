@@ -358,7 +358,7 @@ export function DanaClient({
     setError('')
     startTransition(async () => {
       try {
-        await submitReimburse(idEvent, {
+        const res = await submitReimburse(idEvent, {
           ajukan,
           bukti,
           laporan,
@@ -369,6 +369,7 @@ export function DanaClient({
           namarek,
           korwilId: ajukan === 'Ajukan' ? korwilId : null,
         })
+        if (!res.ok) return setError(res.error)
         if (ajukan === 'Ajukan') {
           // Tetap di halaman ini: kartu "Kirim ke Korwil" muncul setelah tersimpan
           router.refresh()

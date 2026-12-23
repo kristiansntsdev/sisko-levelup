@@ -125,32 +125,43 @@ export type SubmitReimburseInput = {
  * Ajukan = snapshot korwil PPHTGD + token link baru (link lama mati) dan alur mulai lagi dari review
  * Sekretariat & BRIM Nasional; link Korwil baru dibagikan setelah keduanya setuju.
  */
-export async function submitReimburse(idEvent: number, input: SubmitReimburseInput): Promise<void> {
+// Validasi dikembalikan sebagai { ok: false, error }, bukan throw: di build production Next.js
+// mengganti pesan error yang di-throw Server Action dengan "An error occurred in the Server
+// Components render", jadi ALK Kota tidak tahu kenapa gagal.
+export async function submitReimburse(idEvent: number, input: SubmitReimburseInput): Promise<ReimburseApprovalResult> {
   await requireAlkPengurus()
 
   const existing = await db.reimburse.findFirst({ where: { id_event: String(idEvent) } })
   // Pengajuan dana hanya untuk event serentak (WFE, wwtype 'jfe' di DB); pengajuan lama tetap bisa diedit
   const ev = await db.event.findUnique({ where: { id_event: idEvent }, select: { wwtype: true, tgleventselesai: true } })
-  if (!existing && ev?.wwtype !== 'jfe') throw new Error('Pengajuan dana hanya untuk event WFE serentak')
-  if (!ev || !danaWindowOpen(ev.tgleventselesai)) {
-    throw new Error(`Pengajuan dana ditutup, maksimal ${DANA_WINDOW_DAYS} hari setelah acara`)
+  if (!existing && ev?.wwtype !== 'jfe') return { ok: false, error: 'Pengajuan dana hanya untuk event WFE serentak' }
+  if (!ev) return { ok: false, error: 'Event tidak ditemukan' }
+  // Lewat jendela 14 hari: pengajuan baru ditutup, tapi pengajuan yang sudah ada tetap boleh
+  // disimpan (melengkapi LPJ, Dana Riil, rekening, ajukan ulang setelah ditolak / ditarik).
+  // Yang dulu memilih "Tidak Ajukan" tidak boleh berubah jadi Ajukan setelah jendela tutup.
+  if (!danaWindowOpen(ev.tgleventselesai)) {
+    const closed = `Pengajuan dana ditutup, maksimal ${DANA_WINDOW_DAYS} hari setelah acara`
+    if (!existing) return { ok: false, error: closed }
+    if (input.ajukan === 'Ajukan' && existing.ajukan === 'Tidak Ajukan') return { ok: false, error: closed }
   }
   if (existing && isReimburseLocked(reimburseStage(existing))) {
-    throw new Error(
-      reimburseStage(existing) === 'review'
-        ? 'Pengajuan sedang direview Nasional. Tarik pengajuan dulu kalau mau mengedit.'
-        : 'Pengajuan sudah disetujui Korwil, tidak bisa diedit',
-    )
+    return {
+      ok: false,
+      error:
+        reimburseStage(existing) === 'review'
+          ? 'Pengajuan sedang direview Nasional. Tarik pengajuan dulu kalau mau mengedit.'
+          : 'Pengajuan sudah disetujui Korwil, tidak bisa diedit',
+    }
   }
 
   // Data korwil diambil ulang dari pphtgd, bukan dari client.
   let korwil: KorwilOption | null = null
   if (input.ajukan === 'Ajukan') {
-    if (!input.korwilId) throw new Error('Pilih Korwil PPHTGD dulu')
+    if (!input.korwilId) return { ok: false, error: 'Pilih Korwil PPHTGD dulu' }
     const list = await listKorwilPphtgd()
-    if (!list.ok) throw new Error('Data korwil PPHTGD tidak bisa dimuat, coba lagi')
+    if (!list.ok) return { ok: false, error: 'Data korwil PPHTGD tidak bisa dimuat, coba lagi' }
     korwil = list.korwil.find((k) => k.id === input.korwilId) ?? null
-    if (!korwil) throw new Error('Korwil tidak ditemukan di PPHTGD, pilih ulang')
+    if (!korwil) return { ok: false, error: 'Korwil tidak ditemukan di PPHTGD, pilih ulang' }
   }
 
   const laporan = input.laporan.trim()
@@ -225,6 +236,7 @@ export async function submitReimburse(idEvent: number, input: SubmitReimburseInp
     const res = await loadDanaByEvent(idEvent)
     if (res) await danaTelegram(res.view, 'Dana Diajukan', { Menunggu: 'Review Sekretariat & BRIM Nasional' })
   }
+  return { ok: true }
 }
 
 /** Rekening tersimpan LevelUP Kota (tabel rekening_kota), terbaru dipakai dulu. */

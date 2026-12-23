@@ -82,9 +82,9 @@ export async function getReimburseForEvent(idEvent: number): Promise<ReimburseDa
 }
 
 /** Every save restarts the flow at the Sekretariat & BRIM review and clears previous decisions, as the real action does. */
-export async function submitReimburse(idEvent: number, input: SubmitReimburseInput): Promise<void> {
+export async function submitReimburse(idEvent: number, input: SubmitReimburseInput): Promise<{ ok: true } | { ok: false; error: string }> {
   const korwil = input.ajukan === 'Ajukan' ? DEMO_KORWIL.find((k) => k.id === input.korwilId) ?? null : null
-  if (input.ajukan === 'Ajukan' && !korwil) throw new Error('Pilih Korwil PPHTGD dulu')
+  if (input.ajukan === 'Ajukan' && !korwil) return { ok: false, error: 'Pilih Korwil PPHTGD dulu' }
   const { korwilId: _korwilId, ...fields } = input // eslint-disable-line @typescript-eslint/no-unused-vars
   mutate((d) => {
     const now = new Date().toISOString()
@@ -103,6 +103,7 @@ export async function submitReimburse(idEvent: number, input: SubmitReimburseInp
     }
     addLog(d, `Pengajuan dana event #${idEvent} dikirim`)
   })
+  return { ok: true }
 }
 
 /** Pull a request back from the Nasional review so the form can be edited again (mirrors the real action). */
