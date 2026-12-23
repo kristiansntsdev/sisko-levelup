@@ -135,8 +135,14 @@ export async function submitReimburse(idEvent: number, input: SubmitReimburseInp
   // Pengajuan dana hanya untuk event serentak (WFE, wwtype 'jfe' di DB); pengajuan lama tetap bisa diedit
   const ev = await db.event.findUnique({ where: { id_event: idEvent }, select: { wwtype: true, tgleventselesai: true } })
   if (!existing && ev?.wwtype !== 'jfe') return { ok: false, error: 'Pengajuan dana hanya untuk event WFE serentak' }
-  if (!ev || !danaWindowOpen(ev.tgleventselesai)) {
-    return { ok: false, error: `Pengajuan dana ditutup, maksimal ${DANA_WINDOW_DAYS} hari setelah acara` }
+  if (!ev) return { ok: false, error: 'Event tidak ditemukan' }
+  // Lewat jendela 14 hari: pengajuan baru ditutup, tapi pengajuan yang sudah ada tetap boleh
+  // disimpan (melengkapi LPJ, Dana Riil, rekening, ajukan ulang setelah ditolak / ditarik).
+  // Yang dulu memilih "Tidak Ajukan" tidak boleh berubah jadi Ajukan setelah jendela tutup.
+  if (!danaWindowOpen(ev.tgleventselesai)) {
+    const closed = `Pengajuan dana ditutup, maksimal ${DANA_WINDOW_DAYS} hari setelah acara`
+    if (!existing) return { ok: false, error: closed }
+    if (input.ajukan === 'Ajukan' && existing.ajukan === 'Tidak Ajukan') return { ok: false, error: closed }
   }
   if (existing && isReimburseLocked(reimburseStage(existing))) {
     return {
